@@ -1305,9 +1305,9 @@ body.lock{overflow:hidden}
 </head>
 <body>
 
-<a class="dealdock" data-littly-topbar="1" href="https://litt.ly/coupanghalin" target="_blank" rel="noopener noreferrer" aria-label="유아세제 71%·전기요 67%·시리얼 7,020원! 오늘 쿠팡 역대급 특가 (새 탭)">
+<a class="dealdock" data-littly-topbar="1" href="https://litt.ly/coupanghalin" target="_blank" rel="noopener noreferrer" aria-label="유아세제 71%·전기요 67%·물티슈 40%! 오늘 쿠팡 역대급 특가 (새 탭)">
   <span class="dl-in">
-    <b><span aria-hidden="true">🔥</span> 유아세제 71%·전기요 67%<br class="db-br"> 시리얼 7,020원! 쿠팡 역대급 특가 <span class="db-cta">확인하기 <span aria-hidden="true">→</span></span></b>
+    <b><span aria-hidden="true">🔥</span> 유아세제 71%·전기요 67%<br class="db-br"> 물티슈 40%! 쿠팡 역대급 특가 <span class="db-cta">확인하기 <span aria-hidden="true">→</span></span></b>
   </span>
 </a>
 
@@ -1462,7 +1462,10 @@ if (window.JEONGEUP_CLINIC && window.JEONGEUP_CLINIC.length){
   DATA.places = DATA.places.concat(window.JEONGEUP_CLINIC);
 }
 
-const PLACES = DATA.places, KIDS = DATA.kids, PARKS = DATA.parks, EVENTS = DATA.events;
+const PLACES = DATA.places, KIDS = DATA.kids, PARKS = DATA.parks;
+/* 지난 행사 자동 숨김 — 종료일이 오늘(한국시간)보다 이전인 행사는 목록·탭 숫자에서 뺀다 (2026-12-09 추가) */
+const EV_TODAY = (function(){ const n = new Date(Date.now() + 9 * 3600e3); return Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()); })();
+const EVENTS = DATA.events.filter(function(e){ return !(evEndKey(e) < EV_TODAY); });
 const DEALS = DATA.deals.brands;
 const DEAL_AREA = '정읍시';   /* 여러 지점 브랜드의 지도 전체 검색 기준 지역 */
 const ALL = PLACES.concat(KIDS, PARKS);
@@ -1813,7 +1816,7 @@ function renderSubs(){
   if (state.tier === 'fav'){ el.subs.classList.remove('on'); el.subs.innerHTML = ''; return; }
   if (state.tier === 'deal'){
     el.subs.classList.add('on');
-    const chips = (t.subs || []).filter(([id]) => id === 'all' || id === 'live' || dealSubCount(id) > 0);
+    const chips = (t.subs || []).filter(([id]) => id === 'all' || id === 'live' || dealSubCount(id) > 0 || state.sub === id);
     el.subs.innerHTML = chipRow(null, chips.map(([id, label]) =>
       [id, label, dealSubCount(id), state.sub === id]), 'sub');
     return;
@@ -1826,8 +1829,8 @@ function renderSubs(){
   }
   if (state.tier === 'events'){
     el.subs.classList.add('on');
-    const subs = EV_SUBS.map(t => [t, t, evSubCount(t), state.evt === t]);
-    const months = MONTHS.map(m => [m, MONTH_LABEL[m], evMonthCount(m), state.evm === m]);
+    const subs = EV_SUBS.map(t => [t, t, evSubCount(t), state.evt === t]).filter(r => r[2] > 0 || r[3]);
+    const months = MONTHS.map(m => [m, MONTH_LABEL[m], evMonthCount(m), state.evm === m]).filter(r => r[2] > 0 || r[3]);
     el.subs.innerHTML = chipRow(null, months, 'm', 'evmon') + chipRow(null, subs, 't', 'evmon');
     return;
   }
@@ -1835,7 +1838,9 @@ function renderSubs(){
   const on = list.length > 1;
   el.subs.classList.toggle('on', on);
   if (!on){ el.subs.innerHTML = ''; return; }
-  el.subs.innerHTML = chipRow(null, list.map(([id, label]) => [id, label, subCount(state.tier, id), state.sub === id]), 'sub');
+  /* 0건 칩은 숨긴다(고른 칩·전체 칩은 남긴다) — '🟢 지금 문 연 곳'은 addFavChips()가 따로 붙인다 (2026-12-09) */
+  el.subs.innerHTML = chipRow(null, list.map(([id, label]) => [id, label, subCount(state.tier, id), state.sub === id])
+    .filter(r => r[2] > 0 || r[3] || r[0] === 'all'), 'sub');
 }
 
 const KID_NOTE = '<p class="nstop-guide" style="margin:0 0 10px">거리·시간은 정읍시청 출발 OSRM 도로 경로에 기존 TMAP 실측 대비 보정계수 ×1.03을 적용한 값(2026-12-08)입니다. 실제 교통 상황에 따라 10분 안팎 차이가 있습니다.</p>';
@@ -4075,12 +4080,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bm.hidden
 (function(){
   if (window.__infeedDealCard) return;
   window.__infeedDealCard = true;
-  /* 2026-12-08 litt.ly/coupanghalin 실제 특가 기준 — 가격·상품이 바뀌면 이 블록만 고치면 된다. */
+  /* 2026-12-09 litt.ly/coupanghalin 기준 — 가격이 자주 바뀌므로 절대금액은 빼고 할인율만 적는다. */
   var DEF = {
-    deal: { icon:'🎁', title:'유아세제 71%·전기요 67% 오늘의 초특가', badge:'오늘만 역대급',
-            desc:'네이쳐러브메레 유아세제 8개 21,900원 · 후루트링 1.2kg 7,020원 · 방풍비닐 68% 외',
+    deal: { icon:'🎁', title:'유아세제 71%·전기요 67%·물티슈 40% 오늘의 초특가', badge:'오늘만 역대급',
+            desc:'네이쳐러브메레 유아세제 71% · 한일 전기요 67% · 코멧 물티슈 10팩 40% · 방풍비닐 68% 등 최저가 확인',
             go:'오늘 특가 바로 확인' },
-    kids: { icon:'🎒', title:'아기물티슈 10팩 10,890원·나들이 간식 특가', badge:'육아·겨울 필수',
+    kids: { icon:'🎒', title:'물티슈·전기요·방한용품 오늘의 특가', badge:'육아·겨울 필수',
             desc:'코멧 물티슈 10팩 40% · 한일 전기요 67% · 아동 방수 털부츠 46% 등 최저가 확인',
             go:'특가 상품 보러가기' }
   };
