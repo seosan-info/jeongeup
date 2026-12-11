@@ -2200,8 +2200,6 @@ function renderSubs(){
     .filter(r => r[2] > 0 || r[3] || r[0] === 'all'), 'sub');
 }
 
-const KID_NOTE = '<p class="nstop-guide" style="margin:0 0 10px">거리·시간은 정읍시청 출발 OSRM 도로 경로에 기존 TMAP 실측 대비 보정계수 ×1.03을 적용한 값(2026-12-08)입니다. 실제 교통 상황에 따라 10분 안팎 차이가 있습니다.</p>';
-
 const N = {
   place: PLACES.length, kid: KIDS.length, park: PARKS.length, event: EVENTS.length
 };
@@ -2356,7 +2354,7 @@ function renderPlaces(){
     shownN += items.length;
     const isKidKey = (key === '1h' || key === '2h' || key === '3h');
     const fn = isKidKey ? kidCard : placeCard;
-    parts.push(grpHead(key, items) + (isKidKey ? KID_NOTE : '') + `<div class="grid">${items.map(fn).join('')}</div>`);
+    parts.push(grpHead(key, items) + `<div class="grid">${items.map(fn).join('')}</div>`);
   });
 
   const t = TIER_MAP[state.tier];
